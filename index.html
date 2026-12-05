@@ -351,6 +351,9 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
     #arcBtn { position:fixed; top:58px; left:12px; z-index:2500; background:#ffffff; color:#1a1a2e; border:1px solid #e2e8f0; border-radius:999px; padding:7px 14px; font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; box-shadow:0 2px 8px rgba(15,23,42,.12); cursor:pointer; }
     #arcNote { position:fixed; top:94px; left:12px; z-index:2500; background:#fff7e6; color:#5b4300; border:1px solid #f0dfa8; border-radius:10px; padding:6px 10px; font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; max-width:230px; }
     #arcNote a { color:#1a6fd4; }
+    body.arc #arcBtn { top:86px; }
+    body.arc #arcPop { top:120px; }
+    body.arc a[href="https://kavishavi.github.io/quizzes/"] { top:86px !important; }
     #arcPop { position:fixed; top:96px; left:12px; z-index:2600; background:#fff; color:#111; border:1px solid #ccc; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.2); padding:10px; width:290px; font:500 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
     #arcPop .od-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
     #arcPop .od-head button { border:1px solid #ddd; background:#f7f7f7; border-radius:6px; width:30px; height:28px; cursor:pointer; font-size:16px; }
@@ -389,6 +392,7 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
       } catch (e) { return false; }
     }
     if (arc) {
+      document.body.className += (document.body.className ? ' ' : '') + 'arc';
       btn.textContent = '\u{1F4C5} ' + fmt(arc);
       note.appendChild(document.createTextNode('Past puzzle #' + dayNum(arc) + ' (' + fmt(arc) + ') - score and streak are not affected. '));
       var back = document.createElement('a');
