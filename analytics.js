@@ -3,6 +3,7 @@
 // game's own localStorage state (key "nyt-wordle-state") and never touches game data.
 (function () {
   if (!window.localStorage) return;
+  if (/[?&]date=\d{4}-\d{2}-\d{2}/.test(location.search)) return; // past-day play is not the daily quiz
 
   function today() {
     return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local time
