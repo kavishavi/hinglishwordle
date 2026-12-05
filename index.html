@@ -390,12 +390,30 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
     }
     if (arc) {
       btn.textContent = '\u{1F4C5} ' + fmt(arc);
-      note.style.display = 'block';
       note.appendChild(document.createTextNode('Past puzzle #' + dayNum(arc) + ' (' + fmt(arc) + ') - score and streak are not affected. '));
       var back = document.createElement('a');
       back.href = './';
       back.textContent = 'Back to today \u2192';
       note.appendChild(back);
+      // Show the note as an in-flow banner above the board so it never covers
+      // tiles on small screens. The fixed top-left style stays as a fallback.
+      var placed = false;
+      var place = function () {
+        var ga = document.querySelector('game-app');
+        var sr = ga && ga.shadowRoot;
+        var bc = sr && sr.getElementById('board-container');
+        if (!bc) return false;
+        note.style.cssText = 'display:block;box-sizing:border-box;width:100%;max-width:500px;margin:0 auto;padding:4px 10px;text-align:center;background:#fff7e6;color:#5b4300;border-bottom:1px solid #f0dfa8;font:600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;';
+        bc.parentNode.insertBefore(note, bc);
+        placed = true;
+        return true;
+      };
+      if (!place()) {
+        var tries = 0;
+        var pt = setInterval(function () {
+          if (place() || ++tries > 50) { clearInterval(pt); if (!placed) note.style.display = 'block'; }
+        }, 100);
+      }
     }
     var shown = (function(){ var p = view.split('-'); return {y:+p[0], m:+p[1]-1}; })();
     function ymd(y,m,d){ return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0'); }
