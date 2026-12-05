@@ -182,7 +182,32 @@
         window.wordle.hash = 'e5d22b52';
       })();
     </script>
-    <script src="1-1-23-main.dfabe61e.js"></script>
+    <script>
+      (function () {
+        // Past-day play: ?date=YYYY-MM-DD (before today) replays that day's word.
+        // Game state and statistics are stored under date-prefixed keys so the
+        // daily game, its score and its streak are never touched.
+        try {
+          var q = new URLSearchParams(location.search);
+          var d = q.get('date');
+          var today = new Date().toLocaleDateString('en-CA');
+          if (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= '2022-03-30' && d < today) {
+            window.__ARC_DATE = d;
+            var P = 'arc:' + d + ':';
+            var wrap = function (orig) {
+              return function (k, v) {
+                if (k === 'nyt-wordle-state' || k === 'nyt-wordle-statistics') k = P + k;
+                return arguments.length > 1 ? orig.call(this, k, v) : orig.call(this, k);
+              };
+            };
+            Storage.prototype.getItem = wrap(Storage.prototype.getItem);
+            Storage.prototype.setItem = wrap(Storage.prototype.setItem);
+            Storage.prototype.removeItem = wrap(Storage.prototype.removeItem);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <script src="1-24-main.48a8d994.js"></script>
 
     <game-app></game-app>
 
@@ -230,7 +255,7 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
   if (self === null) return;
   try {
     var q = new URLSearchParams(location.search);
-    if (q.get('practice') === '1') return;
+    if (q.get('practice') === '1' || q.get('date')) return;
   } catch (e) {}
 
   function today() { return new Date().toLocaleDateString('en-CA'); }
@@ -320,5 +345,99 @@ referrerPolicy="no-referrer-when-downgrade"></a></div></noscript>
   tick();
 })();
 </script>
+
+  <!-- past-days UI -->
+  <style>
+    #arcBtn { position:fixed; top:58px; left:12px; z-index:2500; background:#ffffff; color:#1a1a2e; border:1px solid #e2e8f0; border-radius:999px; padding:7px 14px; font:600 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; box-shadow:0 2px 8px rgba(15,23,42,.12); cursor:pointer; }
+    #arcNote { position:fixed; top:94px; left:12px; z-index:2500; background:#fff7e6; color:#5b4300; border:1px solid #f0dfa8; border-radius:10px; padding:6px 10px; font:600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; max-width:230px; }
+    #arcNote a { color:#1a6fd4; }
+    #arcPop { position:fixed; top:96px; left:12px; z-index:2600; background:#fff; color:#111; border:1px solid #ccc; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,.2); padding:10px; width:290px; font:500 14px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; }
+    #arcPop .od-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    #arcPop .od-head button { border:1px solid #ddd; background:#f7f7f7; border-radius:6px; width:30px; height:28px; cursor:pointer; font-size:16px; }
+    #arcPop .od-head button:disabled { opacity:.35; cursor:default; }
+    #arcPop .od-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+    #arcPop .od-dow { text-align:center; font-size:11px; color:#888; }
+    #arcPop .od-day { border:none; background:none; border-radius:6px; padding:6px 0; text-align:center; cursor:pointer; font-size:13px; color:#111; }
+    #arcPop .od-day:hover:not(:disabled) { background:#eee; }
+    #arcPop .od-day:disabled { color:#ccc; cursor:default; }
+    #arcPop .od-day.done { background:#e3f3e5; color:#1d6b2a; font-weight:700; }
+    #arcPop .od-day.sel { outline:2px solid #1d6b2a; }
+    #arcPop .od-day.today { outline:2px solid #1a6fd4; }
+  </style>
+  <button id="arcBtn" type="button">&#128197; Past days</button>
+  <div id="arcNote" style="display:none"></div>
+  <div id="arcPop" style="display:none"></div>
+  <script>
+  (function () {
+    'use strict';
+    var FIRST = '2022-03-30';
+    var EPOCH = new Date(2021, 6, 6);
+    function todayStr() { return new Date().toLocaleDateString('en-CA'); }
+    var arc = window.__ARC_DATE || null;
+    var view = arc || todayStr();
+    var btn = document.getElementById('arcBtn');
+    var note = document.getElementById('arcNote');
+    var pop = document.getElementById('arcPop');
+    function dayNum(ds) { var p = ds.split('-'); return Math.round((new Date(+p[0], +p[1]-1, +p[2]) - EPOCH) / 864e5) - 266; }
+    function fmt(ds) { var p = ds.split('-'); return new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}); }
+    function doneOn(ds) {
+      try {
+        var key = (ds === todayStr() ? '' : 'arc:' + ds + ':') + 'nyt-wordle-state';
+        var v = JSON.parse(localStorage.getItem(key) || 'null');
+        if (!v || (v.gameStatus !== 'WIN' && v.gameStatus !== 'FAIL') || !v.lastCompletedTs) return false;
+        return ds === todayStr() ? new Date(v.lastCompletedTs).toLocaleDateString('en-CA') === ds : true;
+      } catch (e) { return false; }
+    }
+    if (arc) {
+      btn.textContent = '\u{1F4C5} ' + fmt(arc);
+      note.style.display = 'block';
+      note.appendChild(document.createTextNode('Past puzzle #' + dayNum(arc) + ' (' + fmt(arc) + ') - score and streak are not affected. '));
+      var back = document.createElement('a');
+      back.href = './';
+      back.textContent = 'Back to today \u2192';
+      note.appendChild(back);
+    }
+    var shown = (function(){ var p = view.split('-'); return {y:+p[0], m:+p[1]-1}; })();
+    function ymd(y,m,d){ return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0'); }
+    function paint() {
+      var today = todayStr();
+      var ty = +today.slice(0,4), tm = +today.slice(5,7)-1;
+      var first = new Date(shown.y, shown.m, 1);
+      var prevOk = (shown.y > 2022) || (shown.y === 2022 && shown.m > 2);
+      var nextOk = (shown.y < ty) || (shown.y === ty && shown.m < tm);
+      pop.innerHTML = '';
+      var head = document.createElement('div'); head.className = 'od-head';
+      var prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '\u2039'; prev.disabled = !prevOk;
+      var span = document.createElement('span'); span.textContent = first.toLocaleDateString(undefined, {month:'long', year:'numeric'});
+      var next = document.createElement('button'); next.type = 'button'; next.textContent = '\u203A'; next.disabled = !nextOk;
+      prev.onclick = function(e){ e.stopPropagation(); shown.m--; if (shown.m<0){shown.m=11; shown.y--;} paint(); };
+      next.onclick = function(e){ e.stopPropagation(); shown.m++; if (shown.m>11){shown.m=0; shown.y++;} paint(); };
+      head.appendChild(prev); head.appendChild(span); head.appendChild(next);
+      pop.appendChild(head);
+      var grid = document.createElement('div'); grid.className = 'od-grid';
+      ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(x){ var w = document.createElement('div'); w.className = 'od-dow'; w.textContent = x; grid.appendChild(w); });
+      for (var i = 0; i < first.getDay(); i++) grid.appendChild(document.createElement('div'));
+      var dim = new Date(shown.y, shown.m+1, 0).getDate();
+      for (var d = 1; d <= dim; d++) {
+        (function(d){
+          var s = ymd(shown.y, shown.m, d);
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'od-day' + (doneOn(s) ? ' done' : '') + (s === arc ? ' sel' : '') + (s === today ? ' today' : '');
+          b.textContent = d;
+          b.disabled = !(s >= FIRST && s <= today);
+          b.onclick = function(e){ e.stopPropagation(); location.href = s === today ? './' : './?date=' + s; };
+          grid.appendChild(b);
+        })(d);
+      }
+      pop.appendChild(grid);
+    }
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (pop.style.display === 'none') { paint(); pop.style.display = 'block'; } else { pop.style.display = 'none'; }
+    });
+    document.addEventListener('click', function(e){ if (!pop.contains(e.target)) pop.style.display = 'none'; });
+  })();
+  </script>
 </body>
 </html>
