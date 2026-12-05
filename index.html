@@ -165,6 +165,10 @@
       #pz-gdpr {
         font-family: 'nyt-franklin-700' !important;
       }
+      /* Keep the All-quizzes pill clear of the header buttons on phones */
+      @media (max-width: 600px) {
+        a[href="https://kavishavi.github.io/quizzes/"] { top: 58px !important; }
+      }
     </style>
       <!-- GoatCounter: privacy-friendly aggregate analytics (no cookies, no personal data) -->
     <script data-goatcounter="https://kavishavi.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -178,13 +182,8 @@
         window.wordle.hash = 'e5d22b52';
       })();
     </script>
-    <script src="1-22-main.74d63552.js"></script>
+    <script src="1-1-23-main.dfabe61e.js"></script>
 
-    <script
-      defer
-      type="text/javascript"
-      src="https://www.nytimes.com/games-assets/gdpr/cookie-notice-v2.1.2.min.js"
-    ></script>
     <game-app></game-app>
 
     <!-- Default Statcounter code for HinglishWordle
