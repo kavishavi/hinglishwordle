@@ -151,34 +151,29 @@
     document.body.appendChild(ov);
     fetchToday(function (rows) { var b = document.getElementById('qbPanelBody'); if (b) feedListInto(b, rows); });
   }
+  function positionFeedButton(b, pill) {
+    var r = pill.getBoundingClientRect();
+    var left = Math.max(8, Math.round(r.left) - b.offsetWidth - 8);
+    b.style.top = Math.round(r.top) + 'px';
+    b.style.left = left + 'px';
+  }
+
   function ensureFeedButton() {
     if (document.getElementById('qbFeedBtn')) return;
     var pill = document.body.querySelector('a[href*="kavishavi.github.io/quizzes"]');
-    var pillVisible = pill && pill.getBoundingClientRect().width > 0;
+    if (!pill) return;
     var b = document.createElement('button');
     b.id = 'qbFeedBtn';
     b.type = 'button';
     b.setAttribute('aria-label', 'Quizbook feed');
-    if (pillVisible) {
-      /* Desktop: the All-quizzes pill covers the header icons, so sit beside it. */
-      var right = Math.ceil(pill.getBoundingClientRect().width) + 20;
-      b.textContent = '\u{1F4D6} Quizbook';
-      b.style.cssText = 'position:fixed;top:12px;right:' + right + 'px;z-index:2500;background:#ffffff;color:#1a1a2e;border:1px solid #e2e8f0;border-radius:999px;padding:7px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);';
-      b.onclick = function () { togglePanel(); };
-      document.body.appendChild(b);
-    } else {
-      /* Narrow screens: the pill is hidden and the header icons are free. */
-      var ga = document.querySelector('game-app');
-      var hdr = ga && ga.shadowRoot && ga.shadowRoot.querySelector('header .menu-right');
-      if (!hdr) return;
-      var stats = hdr.querySelector('#statistics-button');
-      b.className = 'icon';
-      b.tabIndex = -1;
-      b.textContent = '\u{1F4D6}';
-      b.style.fontSize = '20px';
-      b.onclick = function () { togglePanel(); };
-      hdr.insertBefore(b, stats || null);
-    }
+    b.textContent = '\u{1F4D6} Quizbook';
+    b.style.cssText = 'position:fixed;z-index:2500;background:#ffffff;color:#1a1a2e;border:1px solid #e2e8f0;border-radius:999px;padding:7px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);';
+    b.onclick = function () { togglePanel(); };
+    document.body.appendChild(b);
+    var place = function () { positionFeedButton(b, pill); };
+    place();
+    window.addEventListener('resize', place);
+    setTimeout(place, 500);
   }
   function renderFeedBox(line) {
     var box = line.parentNode.querySelector('#qbFeedBox');
