@@ -34,9 +34,10 @@
   var EPOCH = new Date(2021, 6, 6);
   function dayNum(ds) { var p = ds.split('-'); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - EPOCH) / 864e5) - 266; }
   function buildGrid(v) {
-    var rows = v.gameStatus === 'WIN' ? v.rowIndex + 1 : 6;
+    var rows = v.gameStatus === 'WIN' ? v.rowIndex : 6;
     var out = [];
     for (var r = 0; r < rows && v.evaluations && r < v.evaluations.length; r++) {
+      if (!v.evaluations[r]) break;
       var line = '';
       for (var c = 0; c < v.evaluations[r].length; c++) {
         var e = v.evaluations[r][c];
@@ -46,7 +47,7 @@
     }
     return out.join('\n');
   }
-  function resultText(v) { return v.gameStatus === 'WIN' ? (v.rowIndex + 1) + '/6' : 'X/6'; }
+  function resultText(v) { return v.gameStatus === 'WIN' ? v.rowIndex + '/6' : 'X/6'; }
   function postKey() { return 'qb_post_' + today(); }
   function removedKey() { return 'qb_removed_' + today(); }
   function posted() { try { return JSON.parse(ls(postKey()) || 'null'); } catch (e) { return null; } }
@@ -134,12 +135,14 @@
     if (!f) return;
     var v = gameState();
     if (!finishedToday(v)) return;
-    var line = document.getElementById('qbLine');
+    var line = f.parentNode.querySelector('#qbLine');
     if (!line) {
       line = document.createElement('div');
       line.id = 'qbLine';
       line.style.cssText = 'text-align:center;margin:10px 0 0;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;';
-      f.insertAdjacentElement('afterend', line);
+      var anchor = f;
+      while (anchor.nextElementSibling && (anchor.nextElementSibling.id === 'qbLine' || (anchor.nextElementSibling.classList && anchor.nextElementSibling.classList.contains('kv-xlink')))) anchor = anchor.nextElementSibling;
+      anchor.insertAdjacentElement('afterend', line);
     }
     var p = posted();
     line.innerHTML = '';
