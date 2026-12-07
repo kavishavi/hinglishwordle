@@ -52,6 +52,127 @@
   function removedKey() { return 'qb_removed_' + today(); }
   function posted() { try { return JSON.parse(ls(postKey()) || 'null'); } catch (e) { return null; } }
 
+
+  /* --- In-game feed: never leave the interface --- */
+  var feedCache = { ts: 0, rows: null };
+  function fetchToday(cb) {
+    var now = Date.now();
+    if (feedCache.rows && now - feedCache.ts < 15000) { cb(feedCache.rows); return; }
+    fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + QUIZ + '&day=eq.' + today() + '&order=created_at.asc&select=name,result,grid,puzzle,created_at,device_token', {
+      headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY }
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+      feedCache = { ts: Date.now(), rows: rows || [] };
+      cb(feedCache.rows);
+    }).catch(function () { cb(feedCache.rows || []); });
+  }
+  function fmtTime(iso) {
+    try { return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function feedItem(row) {
+    var mine = row.device_token === token();
+    var d = document.createElement('div');
+    d.style.cssText = 'padding:8px 4px;border-bottom:1px solid #eef0f2;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (mine ? 'background:#f0f7ee;border-radius:6px;' : '');
+    var left = document.createElement('div');
+    var nm = document.createElement('div');
+    nm.textContent = row.name + (mine ? ' (you)' : '');
+    nm.style.cssText = 'font-weight:700;font-size:14px;color:#1a1a2e;';
+    var gr = document.createElement('div');
+    gr.textContent = row.grid || '';
+    gr.style.cssText = 'font-size:11px;line-height:1.25;letter-spacing:1px;';
+    left.appendChild(nm); left.appendChild(gr);
+    var right = document.createElement('div');
+    right.style.cssText = 'text-align:right;white-space:nowrap;';
+    var rs = document.createElement('div');
+    rs.textContent = row.result + ' \u00b7 #' + (row.puzzle || dayNum(today()));
+    rs.style.cssText = 'font-weight:700;font-size:13px;color:#538d4e;';
+    var tm = document.createElement('div');
+    tm.textContent = fmtTime(row.created_at);
+    tm.style.cssText = 'font-size:11px;color:#9ca3af;';
+    right.appendChild(rs); right.appendChild(tm);
+    d.appendChild(left); d.appendChild(right);
+    return d;
+  }
+  function feedListInto(box, rows) {
+    box.innerHTML = '';
+    if (!rows.length) {
+      var e = document.createElement('div');
+      e.textContent = 'No scores yet today. Finish the game to post yours.';
+      e.style.cssText = 'color:#6b7280;font-size:13px;padding:10px 4px;text-align:center;';
+      box.appendChild(e);
+      return;
+    }
+    for (var i = 0; i < rows.length; i++) box.appendChild(feedItem(rows[i]));
+  }
+  function togglePanel(show) {
+    var ov = document.getElementById('qbPanel');
+    if (show === undefined) show = !ov;
+    if (!show) { if (ov) ov.remove(); return; }
+    if (ov) return;
+    ov = document.createElement('div');
+    ov.id = 'qbPanel';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:3900;background:rgba(0,0,0,.4);display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 14px;';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#fff;border-radius:12px;width:100%;max-width:360px;max-height:70vh;display:flex;flex-direction:column;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);overflow:hidden;';
+    var head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eef0f2;';
+    var t = document.createElement('div');
+    t.innerHTML = '<b>Quizbook</b> <span style="color:#6b7280;font-size:12px;">today\'s scores</span>';
+    var x = document.createElement('button');
+    x.textContent = '\u00d7';
+    x.style.cssText = 'background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;line-height:1;';
+    x.onclick = function () { togglePanel(false); };
+    head.appendChild(t); head.appendChild(x);
+    var body = document.createElement('div');
+    body.id = 'qbPanelBody';
+    body.style.cssText = 'overflow-y:auto;padding:4px 12px;';
+    var foot = document.createElement('div');
+    foot.style.cssText = 'padding:10px 14px;border-top:1px solid #eef0f2;text-align:center;';
+    var fl = document.createElement('a');
+    fl.textContent = 'Open full Quizbook feed';
+    fl.href = FEED;
+    fl.target = '_blank';
+    fl.style.cssText = 'color:#538d4e;font-size:13px;text-decoration:none;border-bottom:1px dotted #538d4e;';
+    foot.appendChild(fl);
+    card.appendChild(head); card.appendChild(body); card.appendChild(foot);
+    ov.appendChild(card);
+    ov.onclick = function (e) { if (e.target === ov) togglePanel(false); };
+    document.body.appendChild(ov);
+    fetchToday(function (rows) { var b = document.getElementById('qbPanelBody'); if (b) feedListInto(b, rows); });
+  }
+  function ensureFeedButton() {
+    var ga = document.querySelector('game-app');
+    var hdr = ga && ga.shadowRoot && ga.shadowRoot.querySelector('header .menu-right');
+    if (!hdr || hdr.querySelector('#qbFeedBtn')) return;
+    var stats = hdr.querySelector('#statistics-button');
+    var b = document.createElement('button');
+    b.id = 'qbFeedBtn';
+    b.className = 'icon';
+    b.setAttribute('aria-label', 'Quizbook feed');
+    b.tabIndex = -1;
+    b.textContent = '\u{1F4D6}';
+    b.style.fontSize = '20px';
+    b.onclick = function () { togglePanel(); };
+    hdr.insertBefore(b, stats || null);
+  }
+  function renderFeedBox(line) {
+    var box = line.parentNode.querySelector('#qbFeedBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'qbFeedBox';
+      box.style.cssText = 'margin:12px 0 0;text-align:left;max-height:220px;overflow-y:auto;border-top:1px solid #eef0f2;padding:4px 8px 0;';
+      line.insertAdjacentElement('afterend', box);
+      var cap = document.createElement('div');
+      cap.textContent = 'Today on Quizbook';
+      cap.style.cssText = 'font:700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin:6px 4px 2px;';
+      box.appendChild(cap);
+      var list = document.createElement('div');
+      list.id = 'qbFeedList';
+      box.appendChild(list);
+    }
+    var listEl = box.querySelector('#qbFeedList');
+    fetchToday(function (rows) { feedListInto(listEl, rows); });
+  }
+
   var posting = false;
   function post() {
     if (posting) return;
@@ -79,7 +200,7 @@
       return r.json();
     }).then(function (rows) {
       posting = false;
-      if (rows && rows[0] && rows[0].id) lsset(postKey(), JSON.stringify({ id: rows[0].id }));
+      if (rows && rows[0] && rows[0].id) { lsset(postKey(), JSON.stringify({ id: rows[0].id })); feedCache.ts = 0; }
       renderLine();
     }).catch(function () { posting = false; renderLine(); });
   }
@@ -92,6 +213,7 @@
     }).then(function () {
       lsdel(postKey());
       lsset(removedKey(), '1');
+      feedCache.ts = 0;
       renderLine();
     }).catch(function () {});
   }
@@ -170,8 +292,11 @@
       line.appendChild(document.createTextNode('Share your score on the Quizbook feed.'));
       line.appendChild(link('Post it', null, post));
     }
+
+    renderFeedBox(line);
   }
   function tick() {
+    ensureFeedButton();
     var v = gameState();
     if (!finishedToday(v)) return;
     if (!posted() && !ls(removedKey()) && !posting) post();
