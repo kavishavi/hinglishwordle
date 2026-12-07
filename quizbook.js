@@ -75,12 +75,13 @@
     var d = document.createElement('div');
     d.style.cssText = 'padding:8px 4px;border-bottom:1px solid #eef0f2;display:flex;justify-content:space-between;align-items:center;gap:8px;' + (mine ? 'background:#f0f7ee;border-radius:6px;' : '');
     var left = document.createElement('div');
+    left.style.cssText = 'flex:1;min-width:0;';
     var nm = document.createElement('div');
     nm.textContent = row.name + (mine ? ' (you)' : '');
     nm.style.cssText = 'font-weight:700;font-size:14px;color:#1a1a2e;';
     var gr = document.createElement('div');
     gr.textContent = row.grid || '';
-    gr.style.cssText = 'font-size:11px;line-height:1.25;letter-spacing:1px;';
+    gr.style.cssText = 'font-size:11px;line-height:1.25;letter-spacing:1px;white-space:nowrap;';
     left.appendChild(nm); left.appendChild(gr);
     var right = document.createElement('div');
     right.style.cssText = 'text-align:right;white-space:nowrap;';
