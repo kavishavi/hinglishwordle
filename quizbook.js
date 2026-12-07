@@ -90,10 +90,10 @@
     nm.style.cssText = 'font-weight:700;font-size:14px;color:#1a1a2e;';
     var gr = document.createElement('div');
     gr.textContent = row.grid || '';
-    gr.style.cssText = 'font-size:11px;line-height:1.25;letter-spacing:1px;white-space:nowrap;';
+    gr.style.cssText = 'font-size:11px;line-height:1.25;letter-spacing:1px;white-space:pre-line;word-break:break-all;';
     left.appendChild(nm); left.appendChild(gr);
     var right = document.createElement('div');
-    right.style.cssText = 'text-align:right;white-space:nowrap;';
+    right.style.cssText = 'text-align:right;white-space:pre-line;word-break:break-all;';
     var rs = document.createElement('div');
     rs.textContent = row.result + ' \u00b7 #' + (row.puzzle || dayNum(today()));
     rs.style.cssText = 'font-weight:700;font-size:13px;color:#538d4e;';
