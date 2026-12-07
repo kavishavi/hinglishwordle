@@ -1,0 +1,179 @@
+/* Quizbook auto-post for Hinglish Wordle.
+   When today's game is finished (win or lose), the score is posted once to the
+   Quizbook feed (kavishavi.github.io/quizbook). Additive only: no game code,
+   word lists, numbering, stats or streaks are touched. Past-day (?date=) and
+   practice play never post. One display name is asked once and saved in the
+   browser; only the name and the score are sent. */
+(function () {
+  'use strict';
+  var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
+  var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
+  var QUIZ = 'hinglish-wordle';
+  var FEED = 'https://kavishavi.github.io/quizbook/';
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('practice') === '1' || q.get('date')) return;
+  } catch (e) {}
+  function today() { return new Date().toLocaleDateString('en-CA'); }
+  function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsdel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function token() {
+    var t = ls('qb_token');
+    if (!t) {
+      t = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+      lsset('qb_token', t);
+    }
+    return t;
+  }
+  function gameState() { try { return JSON.parse(ls('nyt-wordle-state') || 'null'); } catch (e) { return null; } }
+  function finishedToday(v) {
+    if (!v || (v.gameStatus !== 'WIN' && v.gameStatus !== 'FAIL') || !v.lastCompletedTs) return false;
+    return new Date(v.lastCompletedTs).toLocaleDateString('en-CA') === today();
+  }
+  var EPOCH = new Date(2021, 6, 6);
+  function dayNum(ds) { var p = ds.split('-'); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - EPOCH) / 864e5) - 266; }
+  function buildGrid(v) {
+    var rows = v.gameStatus === 'WIN' ? v.rowIndex + 1 : 6;
+    var out = [];
+    for (var r = 0; r < rows && v.evaluations && r < v.evaluations.length; r++) {
+      var line = '';
+      for (var c = 0; c < v.evaluations[r].length; c++) {
+        var e = v.evaluations[r][c];
+        line += e === 'correct' ? '\u{1F7E9}' : e === 'present' ? '\u{1F7E8}' : '\u2B1B';
+      }
+      out.push(line);
+    }
+    return out.join('\n');
+  }
+  function resultText(v) { return v.gameStatus === 'WIN' ? (v.rowIndex + 1) + '/6' : 'X/6'; }
+  function postKey() { return 'qb_post_' + today(); }
+  function removedKey() { return 'qb_removed_' + today(); }
+  function posted() { try { return JSON.parse(ls(postKey()) || 'null'); } catch (e) { return null; } }
+
+  var posting = false;
+  function post() {
+    if (posting) return;
+    var name = ls('qb_name');
+    if (!name) { askName(); return; }
+    var v = gameState();
+    if (!finishedToday(v)) return;
+    posting = true;
+    renderLine();
+    fetch(SUPA_URL + '/rest/v1/results', {
+      method: 'POST',
+      headers: {
+        'apikey': SUPA_KEY,
+        'Authorization': 'Bearer ' + SUPA_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=representation'
+      },
+      body: JSON.stringify({
+        quiz: QUIZ, day: today(), puzzle: dayNum(today()),
+        name: name.slice(0, 30), result: resultText(v), grid: buildGrid(v),
+        device_token: token()
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('post failed');
+      return r.json();
+    }).then(function (rows) {
+      posting = false;
+      if (rows && rows[0] && rows[0].id) lsset(postKey(), JSON.stringify({ id: rows[0].id }));
+      renderLine();
+    }).catch(function () { posting = false; renderLine(); });
+  }
+  function removePost() {
+    var p = posted();
+    if (!p || !p.id) return;
+    fetch(SUPA_URL + '/rest/v1/results?id=eq.' + encodeURIComponent(p.id), {
+      method: 'DELETE',
+      headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY, 'x-device-token': token() }
+    }).then(function () {
+      lsdel(postKey());
+      lsset(removedKey(), '1');
+      renderLine();
+    }).catch(function () {});
+  }
+  function askName() {
+    if (document.getElementById('qbNamePop')) return;
+    var ov = document.createElement('div');
+    ov.id = 'qbNamePop';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;';
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#fff;color:#1a1a2e;border-radius:12px;padding:18px;width:100%;max-width:320px;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);';
+    card.innerHTML =
+      '<div style="font-weight:700;font-size:16px;margin-bottom:6px;">Post your score to Quizbook</div>' +
+      '<div style="color:#6b7280;font-size:13px;margin-bottom:10px;">Scores appear on the Quizbook feed automatically. Pick the display name friends will see (asked once):</div>' +
+      '<input id="qbNameInput" maxlength="30" placeholder="Your name" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #d3d6da;border-radius:8px;font-size:15px;">' +
+      '<div style="display:flex;gap:8px;margin-top:12px;">' +
+      '<button id="qbNameSave" type="button" style="flex:1;background:#538d4e;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:700;font-size:15px;cursor:pointer;">Save</button>' +
+      '<button id="qbNameSkip" type="button" style="background:none;border:1px solid #d3d6da;border-radius:8px;padding:10px 14px;font-size:14px;color:#6b7280;cursor:pointer;">Not now</button>' +
+      '</div>';
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+    var input = document.getElementById('qbNameInput');
+    input.focus();
+    function save() {
+      var v = input.value.trim();
+      if (!v) { input.focus(); return; }
+      lsset('qb_name', v);
+      ov.remove();
+      post();
+    }
+    document.getElementById('qbNameSave').onclick = save;
+    input.onkeydown = function (e) { if (e.key === 'Enter') save(); };
+    document.getElementById('qbNameSkip').onclick = function () { ov.remove(); lsset(removedKey(), '1'); renderLine(); };
+  }
+  function statsFooter() {
+    var ga = document.querySelector('game-app');
+    var st = ga && ga.shadowRoot && ga.shadowRoot.querySelector('game-stats');
+    return st && st.shadowRoot && st.shadowRoot.querySelector('.footer');
+  }
+  function renderLine() {
+    var f = statsFooter();
+    if (!f) return;
+    var v = gameState();
+    if (!finishedToday(v)) return;
+    var line = document.getElementById('qbLine');
+    if (!line) {
+      line = document.createElement('div');
+      line.id = 'qbLine';
+      line.style.cssText = 'text-align:center;margin:10px 0 0;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;';
+      f.insertAdjacentElement('afterend', line);
+    }
+    var p = posted();
+    line.innerHTML = '';
+    function link(text, href, onclick) {
+      var a = document.createElement('a');
+      a.textContent = text;
+      a.href = href || '#';
+      a.style.cssText = 'color:#538d4e;text-decoration:none;border-bottom:1px dotted #538d4e;cursor:pointer;margin-left:6px;';
+      if (onclick) a.onclick = function (e) { e.preventDefault(); onclick(); };
+      return a;
+    }
+    if (posting) {
+      line.appendChild(document.createTextNode('Posting your score to Quizbook...'));
+    } else if (p && p.id) {
+      line.appendChild(document.createTextNode('Your score was posted to Quizbook.'));
+      line.appendChild(link('View', FEED));
+      line.appendChild(link('Remove', null, removePost));
+    } else if (ls(removedKey())) {
+      line.appendChild(document.createTextNode('Not posted to Quizbook.'));
+      line.appendChild(link('Post it', null, function () { lsdel(removedKey()); post(); }));
+    } else if (ls('qb_name')) {
+      line.appendChild(document.createTextNode('Could not post to Quizbook.'));
+      line.appendChild(link('Try again', null, post));
+    } else {
+      line.appendChild(document.createTextNode('Share your score on the Quizbook feed.'));
+      line.appendChild(link('Post it', null, post));
+    }
+  }
+  function tick() {
+    var v = gameState();
+    if (!finishedToday(v)) return;
+    if (!posted() && !ls(removedKey()) && !posting) post();
+    renderLine();
+  }
+  setInterval(tick, 1000);
+  tick();
+})();
