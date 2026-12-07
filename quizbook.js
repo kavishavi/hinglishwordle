@@ -15,6 +15,8 @@
     if (q.get('practice') === '1' || q.get('date')) return;
   } catch (e) {}
   function today() { return new Date().toLocaleDateString('en-CA'); }
+  /* One shared 'today' for everyone: the Quizbook day is the India-time date. The game itself still resets at the player's local midnight. */
+  function netToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function lsdel(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -58,7 +60,7 @@
   function fetchToday(cb) {
     var now = Date.now();
     if (feedCache.rows && now - feedCache.ts < 15000) { cb(feedCache.rows); return; }
-    fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + QUIZ + '&day=eq.' + today() + '&order=created_at.asc&select=name,result,grid,puzzle,created_at,device_token', {
+    fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + QUIZ + '&day=eq.' + netToday() + '&order=created_at.asc&select=name,result,grid,puzzle,created_at,device_token', {
       headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY }
     }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
       feedCache = { ts: Date.now(), rows: rows || [] };
@@ -190,7 +192,7 @@
         'Prefer': 'return=representation'
       },
       body: JSON.stringify({
-        quiz: QUIZ, day: today(), puzzle: dayNum(today()),
+        quiz: QUIZ, day: netToday(), puzzle: dayNum(today()),
         name: name.slice(0, 30), result: resultText(v), grid: buildGrid(v),
         device_token: token()
       })
