@@ -52,7 +52,16 @@
   function resultText(v) { return v.gameStatus === 'WIN' ? v.rowIndex + '/6' : 'X/6'; }
   function postKey() { return 'qb_post_' + today(); }
   function removedKey() { return 'qb_removed_' + today(); }
-  function posted() { try { return JSON.parse(ls(postKey()) || 'null'); } catch (e) { return null; } }
+  function posted() {
+    try {
+      var p = JSON.parse(ls(postKey()) || 'null');
+      if (p && p.pending) {
+        var t = parseFloat(String(p.pending).split('-')[0]);
+        if (Date.now() - t > 60000) return null;
+      }
+      return p;
+    } catch (e) { return null; }
+  }
 
 
   /* --- In-game feed: never leave the interface --- */
@@ -176,6 +185,7 @@
   }
 
   var posting = false;
+  var postScheduled = false;
   function post() {
     if (posting) return;
     var name = ls('qb_name');
@@ -184,6 +194,8 @@
     if (!finishedToday(v)) return;
     posting = true;
     renderLine();
+    var myTok = String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+    lsset(postKey(), JSON.stringify({ pending: myTok }));
     fetch(SUPA_URL + '/rest/v1/results', {
       method: 'POST',
       headers: {
@@ -204,7 +216,11 @@
       posting = false;
       if (rows && rows[0] && rows[0].id) { lsset(postKey(), JSON.stringify({ id: rows[0].id })); feedCache.ts = 0; }
       renderLine();
-    }).catch(function () { posting = false; renderLine(); });
+    }).catch(function () {
+      posting = false;
+      try { if (ls(postKey()) === JSON.stringify({ pending: myTok })) lsdel(postKey()); } catch (e) {}
+      renderLine();
+    });
   }
   function removePost() {
     var p = posted();
@@ -303,7 +319,10 @@
     if (pb) fetchToday(function (rows) { var b = document.getElementById('qbPanelBody'); if (b) feedListInto(b, rows); });
     var v = gameState();
     if (!finishedToday(v)) return;
-    if (!posted() && !ls(removedKey()) && !posting) post();
+    if (!posted() && !ls(removedKey()) && !posting && !postScheduled) {
+      postScheduled = true;
+      setTimeout(function () { postScheduled = false; if (!posted() && !ls(removedKey())) post(); }, Math.floor(Math.random() * 2000));
+    }
     renderLine();
   }
   setInterval(tick, 1000);
