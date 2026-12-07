@@ -273,7 +273,7 @@
       a.textContent = text;
       a.href = href || '#';
       a.style.cssText = 'color:#538d4e;text-decoration:none;border-bottom:1px dotted #538d4e;cursor:pointer;margin-left:6px;';
-      if (onclick) a.onclick = function (e) { e.preventDefault(); onclick(); };
+      if (onclick) a.onclick = function (e) { e.preventDefault(); e.stopPropagation(); onclick(); };
       return a;
     }
     if (posting) {
@@ -297,6 +297,8 @@
   }
   function tick() {
     ensureFeedButton();
+    var pb = document.getElementById('qbPanelBody');
+    if (pb) fetchToday(function (rows) { var b = document.getElementById('qbPanelBody'); if (b) feedListInto(b, rows); });
     var v = gameState();
     if (!finishedToday(v)) return;
     if (!posted() && !ls(removedKey()) && !posting) post();
