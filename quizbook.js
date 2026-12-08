@@ -49,7 +49,7 @@
     /* The Past-days archive navigates by script (location.href), which the link
        guard cannot catch - hide it inside the embed. */
     var st = document.createElement('style');
-    st.textContent = '#arcBtn,#arcPop,#arcNote{display:none!important}';
+    st.textContent = '#arcBtn,#arcPop,#arcNote,a[href*="kavishavi.github.io/quizzes"][style*="position:fixed"]{display:none!important}';
     (document.head || document.documentElement).appendChild(st);
   }
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
