@@ -6,6 +6,21 @@
    browser; only the name and the score are sent. */
 (function () {
   'use strict';
+  /* Inside the Quizbook embed: never navigate the frame. Hide the feed pill,
+     and force every link (incl. shadow-DOM anchors) to open the top page. */
+  var IN_FRAME = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  if (IN_FRAME) {
+    document.addEventListener('click', function (e) {
+      var path = e.composedPath ? e.composedPath() : [];
+      for (var i = 0; i < path.length; i++) {
+        var n = path[i];
+        if (n && n.tagName === 'A' && n.href) { n.target = '_top'; return; }
+      }
+      var t = e.target;
+      var a = t && t.closest ? t.closest('a[href]') : null;
+      if (a) a.target = '_top';
+    }, true);
+  }
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
   var QUIZ = 'hinglish-wordle';
@@ -159,6 +174,7 @@
   }
 
   function ensureFeedButton() {
+    if (IN_FRAME) return;
     if (document.getElementById('qbFeedBtn')) return;
     var pill = document.body.querySelector('a[href*="kavishavi.github.io/quizzes"]');
     if (!pill) return;
