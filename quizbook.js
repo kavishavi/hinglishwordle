@@ -6,20 +6,46 @@
    browser; only the name and the score are sent. */
 (function () {
   'use strict';
-  /* Inside the Quizbook embed: never navigate the frame. Hide the feed pill,
-     and force every link (incl. shadow-DOM anchors) to open the top page. */
+  /* Inside the Quizbook embed: never navigate the frame. Links (incl.
+     shadow-DOM anchors) are turned into a message to the Quizbook page,
+     which moves within itself, so players never leave Quizbook. */
   var IN_FRAME = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
-  if (IN_FRAME) {
-    document.addEventListener('click', function (e) {
-      var path = e.composedPath ? e.composedPath() : [];
-      for (var i = 0; i < path.length; i++) {
-        var n = path[i];
-        if (n && n.tagName === 'A' && n.href) { n.target = '_top'; return; }
+  var QUIZ_ID = 'hinglish-wordle';
+  var NAV = [
+    ['/hinglishwordle', 'hinglish-wordle'],
+    ['/wordmatrix', 'word-matrix'],
+    ['/kavita-quiz', 'kavita-quiz'],
+    ['/ai-quiz', 'ai-quiz'],
+    ['/metallurgy-quiz', 'metallurgy-quiz']
+  ];
+  function tellParent(href) {
+    var msg = null, i;
+    if (/kavishavi\.github\.io\/quizbook/.test(href)) msg = { qb: 1, nav: 'results', id: QUIZ_ID };
+    else if (/kavishavi\.github\.io\/quizzes/.test(href)) msg = { qb: 1, nav: 'quizzes' };
+    else {
+      for (i = 0; i < NAV.length; i++) {
+        if (href.indexOf('kavishavi.github.io' + NAV[i][0]) !== -1) { msg = { qb: 1, nav: 'quiz', id: NAV[i][1] }; break; }
       }
-      var t = e.target;
-      var a = t && t.closest ? t.closest('a[href]') : null;
-      if (a) a.target = '_top';
-    }, true);
+    }
+    if (msg) { try { window.parent.postMessage(msg, 'https://kavishavi.github.io'); } catch (e) {} }
+    return !!msg;
+  }
+  function guardClick(e) {
+    if (!IN_FRAME) return;
+    var path = e.composedPath ? e.composedPath() : [];
+    for (var i = 0; i < path.length; i++) {
+      var n = path[i];
+      if (n && n.tagName === 'A' && n.href) {
+        var h = String(n.href);
+        if (h === '#' || h.slice(-1) === '#') return; /* in-page buttons (Post it, Remove) */
+        e.preventDefault();
+        tellParent(h);
+        return;
+      }
+    }
+  }
+  if (IN_FRAME) {
+    document.addEventListener('click', guardClick, true);
     /* The Past-days archive navigates by script (location.href), which the link
        guard cannot catch - hide it inside the embed. */
     var st = document.createElement('style');
@@ -89,7 +115,8 @@
   function fetchToday(cb) {
     var now = Date.now();
     if (feedCache.rows && now - feedCache.ts < 15000) { cb(feedCache.rows); return; }
-    fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + QUIZ + '&day=eq.' + netToday() + '&order=created_at.asc&select=name,result,grid,puzzle,created_at,device_token', {
+    /* This puzzle's results only: scores group by quiz + puzzle number. */
+    fetch(SUPA_URL + '/rest/v1/results?quiz=eq.' + QUIZ + '&puzzle=eq.' + dayNum(today()) + '&order=created_at.asc&select=name,result,grid,puzzle,created_at,device_token', {
       headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + SUPA_KEY }
     }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
       feedCache = { ts: Date.now(), rows: rows || [] };
