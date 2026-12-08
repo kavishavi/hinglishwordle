@@ -20,6 +20,11 @@
       var a = t && t.closest ? t.closest('a[href]') : null;
       if (a) a.target = '_top';
     }, true);
+    /* The Past-days archive navigates by script (location.href), which the link
+       guard cannot catch - hide it inside the embed. */
+    var st = document.createElement('style');
+    st.textContent = '#arcBtn,#arcPop,#arcNote{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
   }
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
