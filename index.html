@@ -207,6 +207,35 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      // The original game captures its clipboard method at startup. Redirect
+      // only completed Hinglish Wordle score shares, not other copy or share actions.
+      (function () {
+        var oldLink = /\s+(?:https?:\/\/)?bit\.ly\/HinglishWordle\s*$/;
+        var cardLink = 'https://kavishavi.github.io/quizbook/#post-hinglish-wordle';
+        function shareText(text) {
+          if (typeof text !== 'string' || !/^Hinglish Wordle [^\n]+\n/.test(text)) return text;
+          return text.replace(oldLink, '\n\n' + cardLink);
+        }
+        function wrap(obj, key, transform) {
+          if (!obj || typeof obj[key] !== 'function') return;
+          var original = obj[key];
+          try {
+            Object.defineProperty(obj, key, { configurable: true, writable: true,
+              value: function (data) { return original.call(this, transform(data)); }
+            });
+          } catch (e) {}
+        }
+        function shareData(data) {
+          if (!data || typeof data.text !== 'string') return data;
+          var text = shareText(data.text);
+          return text === data.text ? data : Object.assign({}, data, { text: text });
+        }
+        wrap(navigator, 'canShare', shareData);
+        wrap(navigator, 'share', shareData);
+        wrap(navigator.clipboard, 'writeText', shareText);
+      })();
+    </script>
     <script src="1-35-main.2d41cd7a.js"></script>
 
     <game-app></game-app>
