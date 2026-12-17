@@ -1,6 +1,6 @@
 /* Qwizbook auto-post for Hinglish Wordle.
    When today's game is finished (win or lose), the score is posted once to the
-   Qwizbook feed (kavishavi.github.io/quizbook). Additive only: no game code,
+   Qwizbook feed (qwizbook.com). Additive only: no game code,
    word lists, numbering, stats or streaks are touched. Past-day (?date=) and
    practice play never post. One display name is asked once and saved in the
    browser; only the name and the score are sent. */
@@ -20,7 +20,7 @@
   ];
   function tellParent(href) {
     var msg = null, i;
-    if (/kavishavi\.github\.io\/quizbook/.test(href)) msg = { qb: 1, nav: 'results', id: QUIZ_ID };
+    if (/^https:\/\/(?:qwizbook\.com\/(?:[?#]|$)|kavishavi\.github\.io\/(?:quizbook|qwizbook)(?:[\/?#]|$))/.test(href)) msg = { qb: 1, nav: 'results', id: QUIZ_ID };
     else if (/kavishavi\.github\.io\/quizzes/.test(href)) msg = { qb: 1, nav: 'quizzes' };
     else {
       for (i = 0; i < NAV.length; i++) {
@@ -60,7 +60,7 @@
   var SUPA_URL = 'https://ecsntqmhuhrlpmmfhpri.supabase.co';
   var SUPA_KEY = 'sb_publishable_BE-5hN_mSXtjtiSOJi7b4A_UOlwJAsK';
   var QUIZ = 'hinglish-wordle';
-  var FEED = 'https://kavishavi.github.io/quizbook/';
+  var FEED = 'https://qwizbook.com/';
   try {
     var q = new URLSearchParams(location.search);
     if (q.get('practice') === '1' || q.get('date')) return;
