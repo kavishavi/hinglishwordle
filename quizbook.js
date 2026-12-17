@@ -1,14 +1,14 @@
-/* Quizbook auto-post for Hinglish Wordle.
+/* Qwizbook auto-post for Hinglish Wordle.
    When today's game is finished (win or lose), the score is posted once to the
-   Quizbook feed (kavishavi.github.io/quizbook). Additive only: no game code,
+   Qwizbook feed (kavishavi.github.io/quizbook). Additive only: no game code,
    word lists, numbering, stats or streaks are touched. Past-day (?date=) and
    practice play never post. One display name is asked once and saved in the
    browser; only the name and the score are sent. */
 (function () {
   'use strict';
-  /* Inside the Quizbook embed: never navigate the frame. Links (incl.
-     shadow-DOM anchors) are turned into a message to the Quizbook page,
-     which moves within itself, so players never leave Quizbook. */
+  /* Inside the Qwizbook embed: never navigate the frame. Links (incl.
+     shadow-DOM anchors) are turned into a message to the Qwizbook page,
+     which moves within itself, so players never leave Qwizbook. */
   var IN_FRAME = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   var QUIZ_ID = 'hinglish-wordle';
   var NAV = [
@@ -30,7 +30,7 @@
     if (msg) { try { window.parent.postMessage(msg, 'https://kavishavi.github.io'); } catch (e) {} }
     return !!msg;
   }
-  /* After a post or removal, ask the Quizbook page to refetch results right away. */
+  /* After a post or removal, ask the Qwizbook page to refetch results right away. */
   function tellParentRefresh() {
     try { window.parent.postMessage({ qb: 1, nav: 'refresh', id: QUIZ }, 'https://kavishavi.github.io'); } catch (e) {}
   }
@@ -66,7 +66,7 @@
     if (q.get('practice') === '1' || q.get('date')) return;
   } catch (e) {}
   function today() { return new Date().toLocaleDateString('en-CA'); }
-  /* One shared 'today' for everyone: the Quizbook day is the India-time date. The game itself still resets at the player's local midnight. */
+  /* One shared 'today' for everyone: the Qwizbook day is the India-time date. The game itself still resets at the player's local midnight. */
   function netToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); }
   function ls(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsset(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -180,7 +180,7 @@
     var head = document.createElement('div');
     head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eef0f2;';
     var t = document.createElement('div');
-    t.innerHTML = '<b>Quizbook</b> <span style="color:#6b7280;font-size:12px;">today\'s scores</span>';
+    t.innerHTML = '<b>Qwizbook</b> <span style="color:#6b7280;font-size:12px;">today\'s scores</span>';
     var x = document.createElement('button');
     x.textContent = '\u00d7';
     x.style.cssText = 'background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;line-height:1;';
@@ -192,7 +192,7 @@
     var foot = document.createElement('div');
     foot.style.cssText = 'padding:10px 14px;border-top:1px solid #eef0f2;text-align:center;';
     var fl = document.createElement('a');
-    fl.textContent = 'Open full Quizbook feed';
+    fl.textContent = 'Open full Qwizbook feed';
     fl.href = FEED;
     fl.target = '_blank';
     fl.style.cssText = 'color:#538d4e;font-size:13px;text-decoration:none;border-bottom:1px dotted #538d4e;';
@@ -218,8 +218,8 @@
     var b = document.createElement('button');
     b.id = 'qbFeedBtn';
     b.type = 'button';
-    b.setAttribute('aria-label', 'Quizbook feed');
-    b.textContent = '\u{1F4D6} Quizbook';
+    b.setAttribute('aria-label', 'Qwizbook feed');
+    b.textContent = '\u{1F4D6} Qwizbook';
     b.style.cssText = 'position:fixed;z-index:2500;background:#ffffff;color:#1a1a2e;border:1px solid #e2e8f0;border-radius:999px;padding:7px 14px;font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);';
     b.onclick = function () { togglePanel(); };
     document.body.appendChild(b);
@@ -236,7 +236,7 @@
       box.style.cssText = 'margin:12px 0 0;text-align:left;max-height:220px;overflow-y:auto;border-top:1px solid #eef0f2;padding:4px 8px 0;';
       line.insertAdjacentElement('afterend', box);
       var cap = document.createElement('div');
-      cap.textContent = 'Today on Quizbook';
+      cap.textContent = 'Today on Qwizbook';
       cap.style.cssText = 'font:700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin:6px 4px 2px;';
       box.appendChild(cap);
       var list = document.createElement('div');
@@ -307,8 +307,8 @@
     var card = document.createElement('div');
     card.style.cssText = 'background:#fff;color:#1a1a2e;border-radius:12px;padding:18px;width:100%;max-width:320px;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);';
     card.innerHTML =
-      '<div style="font-weight:700;font-size:16px;margin-bottom:6px;">Post your score to Quizbook</div>' +
-      '<div style="color:#6b7280;font-size:13px;margin-bottom:10px;">After this, your score posts automatically. Your name and score will be visible to anyone on the public Quizbook feed. Pick the display name friends will see (asked once):</div>' +
+      '<div style="font-weight:700;font-size:16px;margin-bottom:6px;">Post your score to Qwizbook</div>' +
+      '<div style="color:#6b7280;font-size:13px;margin-bottom:10px;">After this, your score posts automatically. Your name and score will be visible to anyone on the public Qwizbook feed. Pick the display name friends will see (asked once):</div>' +
       '<input id="qbNameInput" maxlength="30" placeholder="Your name" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #d3d6da;border-radius:8px;font-size:15px;">' +
       '<div style="display:flex;gap:8px;margin-top:12px;">' +
       '<button id="qbNameSave" type="button" style="flex:1;background:#538d4e;color:#fff;border:none;border-radius:8px;padding:10px;font-weight:700;font-size:15px;cursor:pointer;">Save</button>' +
@@ -359,19 +359,19 @@
       return a;
     }
     if (posting) {
-      line.appendChild(document.createTextNode('Posting your score to Quizbook...'));
+      line.appendChild(document.createTextNode('Posting your score to Qwizbook...'));
     } else if (p && p.id) {
-      line.appendChild(document.createTextNode('Your score was posted to Quizbook.'));
+      line.appendChild(document.createTextNode('Your score was posted to Qwizbook.'));
       line.appendChild(link('View', FEED));
       line.appendChild(link('Remove', null, removePost));
     } else if (ls(removedKey())) {
-      line.appendChild(document.createTextNode('Not posted to Quizbook.'));
+      line.appendChild(document.createTextNode('Not posted to Qwizbook.'));
       line.appendChild(link('Post it', null, function () { lsdel(removedKey()); post(); }));
     } else if (ls('qb_name')) {
-      line.appendChild(document.createTextNode('Could not post to Quizbook.'));
+      line.appendChild(document.createTextNode('Could not post to Qwizbook.'));
       line.appendChild(link('Try again', null, post));
     } else {
-      line.appendChild(document.createTextNode('Share your score on the Quizbook feed.'));
+      line.appendChild(document.createTextNode('Share your score on the Qwizbook feed.'));
       line.appendChild(link('Post it', null, post));
     }
 
