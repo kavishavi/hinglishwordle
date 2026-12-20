@@ -224,7 +224,7 @@
       // only completed Hinglish Wordle score shares, not other copy or share actions.
       (function () {
         var oldLink = /\s+(?:https?:\/\/)?bit\.ly\/HinglishWordle\s*$/;
-        var cardLink = 'https://qwizbook.com/#post-hinglish-wordle';
+        var cardLink = 'https://qwizbook.com/';
         function shareText(text) {
           if (typeof text !== 'string' || !/^Hinglish Wordle [^\n]+\n/.test(text)) return text;
           return text.replace(oldLink, '\n\n' + cardLink);
